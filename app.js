@@ -1,5 +1,4 @@
 /* ===================== STATE & STORAGE ===================== */
-const STORAGE_KEY = 'finance_manager_data_v1';
 const THEME_KEY = 'finance_manager_theme';
 
 const DEFAULT_CATEGORIES = [
@@ -33,28 +32,13 @@ function defaultState() {
   };
 }
 
-let state = loadState();
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return {
-      accounts: parsed.accounts || [],
-      categories: parsed.categories || [],
-      transactions: parsed.transactions || [],
-      budgets: parsed.budgets || [],
-      goals: parsed.goals || [],
-    };
-  } catch (e) {
-    console.error('Gagal memuat data, memakai default.', e);
-    return defaultState();
-  }
-}
+let state = defaultState();
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!currentUser) return;
+  rtdb.ref('users/' + currentUser.uid).set(state).catch((err) => {
+    console.error('Gagal menyimpan ke cloud:', err);
+  });
 }
 
 function uid(prefix) {
@@ -927,7 +911,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('loadSampleBtn').addEventListener('click', loadSampleData);
   document.getElementById('resetBtn').addEventListener('click', resetAllData);
 
-  renderAll();
+  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+  document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
+  document.getElementById('authResetBtn').addEventListener('click', handlePasswordReset);
+  document.getElementById('logoutBtn').addEventListener('click', () => auth.signOut());
 });
 
 /* ===================== PWA: SERVICE WORKER ===================== */
@@ -938,3 +926,112 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+/* ===================== AUTH & CLOUD SYNC ===================== */
+let currentUser = null;
+let unsubscribeSnapshot = null;
+let authMode = 'login'; // 'login' | 'signup'
+
+const AUTH_ERROR_MESSAGES = {
+  'auth/invalid-email': 'Format email tidak valid.',
+  'auth/user-not-found': 'Akun dengan email ini tidak ditemukan.',
+  'auth/wrong-password': 'Kata sandi salah.',
+  'auth/invalid-credential': 'Email atau kata sandi salah.',
+  'auth/email-already-in-use': 'Email ini sudah terdaftar. Coba menu Masuk.',
+  'auth/weak-password': 'Kata sandi minimal 6 karakter.',
+  'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi nanti.',
+  'auth/network-request-failed': 'Tidak ada koneksi internet.',
+  'auth/configuration-not-found': 'Login Email/Password belum diaktifkan di Firebase. Buka Firebase Console → Authentication → Sign-in method → aktifkan Email/Password.',
+};
+
+function authErrorMessage(err) {
+  return AUTH_ERROR_MESSAGES[err.code] || ('Terjadi kesalahan: ' + err.message);
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('authTabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('authTabSignup').classList.toggle('active', mode === 'signup');
+  document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Masuk' : 'Daftar';
+  document.getElementById('authError').textContent = '';
+  document.getElementById('authStatus').textContent = '';
+}
+
+function handleAuthSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const errorEl = document.getElementById('authError');
+  const submitBtn = document.getElementById('authSubmitBtn');
+  errorEl.textContent = '';
+  submitBtn.disabled = true;
+
+  const action = authMode === 'login'
+    ? auth.signInWithEmailAndPassword(email, password)
+    : auth.createUserWithEmailAndPassword(email, password);
+
+  action
+    .catch((err) => { errorEl.textContent = authErrorMessage(err); })
+    .finally(() => { submitBtn.disabled = false; });
+}
+
+function handlePasswordReset() {
+  const email = document.getElementById('authEmail').value.trim();
+  const errorEl = document.getElementById('authError');
+  const statusEl = document.getElementById('authStatus');
+  errorEl.textContent = '';
+  statusEl.textContent = '';
+  if (!email) { errorEl.textContent = 'Isi email dulu untuk reset kata sandi.'; return; }
+  auth.sendPasswordResetEmail(email)
+    .then(() => { statusEl.textContent = 'Link reset kata sandi sudah dikirim ke email kamu.'; })
+    .catch((err) => { errorEl.textContent = authErrorMessage(err); });
+}
+
+function startUserSync(user) {
+  currentUser = user;
+  document.getElementById('userEmailLabel').textContent = user.email;
+  const userRef = rtdb.ref('users/' + user.uid);
+
+  function onValueChange(snap) {
+    const data = snap.val();
+    if (data) {
+      state = {
+        accounts: data.accounts || [],
+        categories: data.categories || [],
+        transactions: data.transactions || [],
+        budgets: data.budgets || [],
+        goals: data.goals || [],
+      };
+    } else {
+      state = defaultState();
+      userRef.set(state);
+    }
+    renderAll();
+  }
+
+  userRef.on('value', onValueChange, (err) => {
+    console.error('Gagal sinkron data:', err);
+  });
+  unsubscribeSnapshot = () => userRef.off('value', onValueChange);
+}
+
+function stopUserSync() {
+  if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+  currentUser = null;
+  state = defaultState();
+}
+
+auth.onAuthStateChanged((user) => {
+  const authOverlay = document.getElementById('authOverlay');
+  const appRoot = document.getElementById('appRoot');
+  if (user) {
+    authOverlay.classList.add('hidden');
+    appRoot.classList.remove('hidden');
+    startUserSync(user);
+  } else {
+    stopUserSync();
+    appRoot.classList.add('hidden');
+    authOverlay.classList.remove('hidden');
+    document.getElementById('authForm').reset();
+  }
+});

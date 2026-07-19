@@ -16,7 +16,35 @@
 </head>
 <body>
 
-<div class="app">
+<!-- Auth Gate -->
+<div id="authOverlay" class="auth-overlay">
+  <div class="auth-box">
+    <div class="brand" style="justify-content:center;margin-bottom:20px;">
+      <span class="brand-icon">💰</span>
+      <span class="brand-name">KeuanganKu</span>
+    </div>
+    <div class="auth-tabs">
+      <button id="authTabLogin" class="auth-tab active" type="button">Masuk</button>
+      <button id="authTabSignup" class="auth-tab" type="button">Daftar</button>
+    </div>
+    <form id="authForm">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="authEmail" required placeholder="email@contoh.com">
+      </div>
+      <div class="form-group">
+        <label>Kata Sandi</label>
+        <input type="password" id="authPassword" required minlength="6" placeholder="Minimal 6 karakter">
+      </div>
+      <div id="authError" class="auth-error"></div>
+      <button type="submit" id="authSubmitBtn" class="btn-primary auth-submit">Masuk</button>
+    </form>
+    <button id="authResetBtn" class="auth-link" type="button">Lupa kata sandi?</button>
+    <div id="authStatus" class="auth-status"></div>
+  </div>
+</div>
+
+<div class="app hidden" id="appRoot">
 
   <!-- Sidebar -->
   <aside class="sidebar">
@@ -32,6 +60,10 @@
       <button class="nav-item" data-view="accounts">🏦 Akun</button>
       <button class="nav-item" data-view="settings">⚙️ Pengaturan</button>
     </nav>
+    <div class="sidebar-user">
+      <div id="userEmailLabel" class="user-email"></div>
+      <button id="logoutBtn" class="dark-toggle">🚪 Keluar</button>
+    </div>
     <button id="darkModeToggle" class="dark-toggle">🌙 Mode Gelap</button>
   </aside>
 
@@ -149,7 +181,7 @@
       </div>
       <div class="card">
         <h3>Backup Data</h3>
-        <p class="muted">Data disimpan hanya di browser ini (localStorage). Export secara berkala untuk mencegah kehilangan data.</p>
+        <p class="muted">Data kamu tersinkron otomatis ke cloud (Firebase) dan bisa diakses dari HP maupun laptop selama login dengan akun yang sama. Export JSON tetap disarankan sebagai cadangan tambahan.</p>
         <div class="settings-actions">
           <button id="exportBtn" class="btn-secondary">⬇️ Export JSON</button>
           <label class="btn-secondary file-label">⬆️ Import JSON
@@ -175,6 +207,10 @@
   </div>
 </div>
 
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="chart.umd.min.js"></script>
 <script src="app.js"></script>
 </body>

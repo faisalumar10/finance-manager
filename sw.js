@@ -1,10 +1,14 @@
-const CACHE_NAME = 'keuanganku-v1';
+const CACHE_NAME = 'keuanganku-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './chart.umd.min.js',
+  './firebase-config.js',
+  './vendor/firebase-app-compat.js',
+  './vendor/firebase-auth-compat.js',
+  './vendor/firebase-database-compat.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
