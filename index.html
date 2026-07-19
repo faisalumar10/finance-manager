@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Manajer Keuangan Pribadi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#4f6df5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="KeuanganKu">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">💰</span>
+      <span class="brand-name">KeuanganKu</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-item" data-view="transactions">💳 Transaksi</button>
+      <button class="nav-item" data-view="budgets">🎯 Anggaran</button>
+      <button class="nav-item" data-view="goals">🏁 Tujuan Tabungan</button>
+      <button class="nav-item" data-view="accounts">🏦 Akun</button>
+      <button class="nav-item" data-view="settings">⚙️ Pengaturan</button>
+    </nav>
+    <button id="darkModeToggle" class="dark-toggle">🌙 Mode Gelap</button>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+    <header class="topbar">
+      <h1 id="viewTitle">Dashboard</h1>
+      <button id="addTransactionBtn" class="btn-primary">+ Tambah Transaksi</button>
+    </header>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="cards-grid">
+        <div class="card stat-card">
+          <div class="stat-label">Total Saldo (Net Worth)</div>
+          <div class="stat-value" id="statNetWorth">Rp 0</div>
+        </div>
+        <div class="card stat-card income">
+          <div class="stat-label">Pemasukan Bulan Ini</div>
+          <div class="stat-value" id="statIncome">Rp 0</div>
+        </div>
+        <div class="card stat-card expense">
+          <div class="stat-label">Pengeluaran Bulan Ini</div>
+          <div class="stat-value" id="statExpense">Rp 0</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label">Tingkat Tabungan</div>
+          <div class="stat-value" id="statSavingsRate">0%</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <h3>Pengeluaran per Kategori (Bulan Ini)</h3>
+          <canvas id="expenseCategoryChart"></canvas>
+          <div id="expenseCategoryEmpty" class="empty-hint">Belum ada data pengeluaran bulan ini.</div>
+        </div>
+        <div class="card chart-card">
+          <h3>Tren Pemasukan vs Pengeluaran (6 Bulan Terakhir)</h3>
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="cards-grid two-col">
+        <div class="card">
+          <h3>Transaksi Terbaru</h3>
+          <div id="recentTransactions" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>Ringkasan Anggaran</h3>
+          <div id="budgetSummary" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS VIEW -->
+    <section id="view-transactions" class="view">
+      <div class="card filter-bar">
+        <input type="text" id="filterSearch" placeholder="Cari catatan...">
+        <select id="filterType">
+          <option value="">Semua Tipe</option>
+          <option value="income">Pemasukan</option>
+          <option value="expense">Pengeluaran</option>
+          <option value="transfer">Transfer</option>
+        </select>
+        <select id="filterCategory"><option value="">Semua Kategori</option></select>
+        <select id="filterAccount"><option value="">Semua Akun</option></select>
+        <input type="month" id="filterMonth">
+        <button id="clearFilterBtn" class="btn-secondary">Reset Filter</button>
+      </div>
+      <div class="card">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Akun</th><th>Catatan</th><th>Jumlah</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="transactionsTableBody"></tbody>
+        </table>
+        <div id="transactionsEmpty" class="empty-hint">Belum ada transaksi.</div>
+      </div>
+    </section>
+
+    <!-- BUDGETS VIEW -->
+    <section id="view-budgets" class="view">
+      <div class="card filter-bar">
+        <label for="budgetMonth">Bulan:</label>
+        <input type="month" id="budgetMonth">
+      </div>
+      <div id="budgetsList" class="cards-grid"></div>
+    </section>
+
+    <!-- GOALS VIEW -->
+    <section id="view-goals" class="view">
+      <div class="view-actions">
+        <button id="addGoalBtn" class="btn-primary">+ Tambah Tujuan</button>
+      </div>
+      <div id="goalsList" class="cards-grid"></div>
+    </section>
+
+    <!-- ACCOUNTS VIEW -->
+    <section id="view-accounts" class="view">
+      <div class="view-actions">
+        <button id="addAccountBtn" class="btn-primary">+ Tambah Akun</button>
+      </div>
+      <div id="accountsList" class="cards-grid"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h3>Kategori</h3>
+        <div class="view-actions"><button id="addCategoryBtn" class="btn-secondary">+ Tambah Kategori</button></div>
+        <div id="categoriesList" class="list"></div>
+      </div>
+      <div class="card">
+        <h3>Backup Data</h3>
+        <p class="muted">Data disimpan hanya di browser ini (localStorage). Export secara berkala untuk mencegah kehilangan data.</p>
+        <div class="settings-actions">
+          <button id="exportBtn" class="btn-secondary">⬇️ Export JSON</button>
+          <label class="btn-secondary file-label">⬆️ Import JSON
+            <input type="file" id="importInput" accept=".json" hidden>
+          </label>
+          <button id="loadSampleBtn" class="btn-secondary">🧪 Muat Data Contoh</button>
+          <button id="resetBtn" class="btn-danger">🗑️ Hapus Semua Data</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Generic Modal -->
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Judul</h3>
+      <button id="modalClose" class="modal-close">&times;</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<script src="chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
