@@ -1003,8 +1003,12 @@ function startUserSync(user) {
         goals: data.goals || [],
       };
     } else {
+      // No data on server yet for this account. Show sensible defaults
+      // locally WITHOUT writing them back — an actual write only happens
+      // once the user performs a real action (saveState() elsewhere).
+      // Writing here on every null read is what wiped real data before:
+      // any transient/empty read would silently overwrite the server.
       state = defaultState();
-      userRef.set(state);
     }
     renderAll();
   }
